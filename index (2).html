@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PaperLens — Scientific Article Summarizer</title>
+<meta name="description" content="A student project prototype for extracting and summarizing scientific PDF articles.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root{--navy:#102b55;--red:#9f1930;--gold:#e1b62e;--ink:#17243a;--muted:#66738a;--line:#e4e9f0;--paper:#fff;--bg:#f5f7fb;--mint:#eaf5f1}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+a{color:inherit;text-decoration:none}.topbar{height:72px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(5vw,22px);position:sticky;top:0;z-index:10}
+.brand{display:flex;align-items:center;gap:11px;font-weight:800;color:var(--navy);font-size:19px;letter-spacing:-.5px}.brandmark{width:37px;height:37px;border-radius:12px;background:var(--navy);color:white;display:grid;place-items:center;font-size:18px}.brand small{display:block;font-size:9px;letter-spacing:1.6px;color:var(--muted);font-weight:700}
+nav{display:flex;gap:26px;color:#59667b;font-size:13px;font-weight:650}nav a:hover{color:var(--red)}
+.wrap{max-width:1160px;margin:auto;padding:0 24px}.hero{padding:62px 0 42px;background:linear-gradient(120deg,#f5f7fb 55%,#eef2f8)}.eyebrow{color:var(--red);font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase}.hero h1{font-size:clamp(35px,5vw,58px);line-height:1.08;letter-spacing:-2px;color:var(--navy);max-width:720px;margin:13px 0}.hero h1 span{color:var(--red)}.hero p{color:var(--muted);max-width:650px;font-size:16px}.hero-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:25px}.pill{padding:8px 13px;border:1px solid #dce3ed;background:#fff;border-radius:30px;font-size:12px;color:#526078;font-weight:650}
+.layout{display:grid;grid-template-columns: minmax(0,1.45fr) minmax(260px,.75fr);gap:22px;padding-top:26px;padding-bottom:60px}.panel{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 28px rgba(16,43,85,.045);padding:24px}.panel h2{margin:0;color:var(--navy);font-size:19px;letter-spacing:-.4px}.sub{color:var(--muted);font-size:13px;margin:4px 0 19px}
+.drop{border:1.7px dashed #b8c5d7;border-radius:15px;background:#fafbfd;padding:32px 20px;text-align:center;transition:.2s}.drop.drag{border-color:var(--red);background:#fff7f8}.upload-icon{width:48px;height:48px;margin:0 auto 10px;border-radius:15px;background:#f8e9ec;color:var(--red);display:grid;place-items:center;font-size:23px}.drop strong{display:block;color:var(--navy);font-size:15px}.drop p{margin:4px 0 15px;color:var(--muted);font-size:12px}.btn{border:0;border-radius:10px;padding:11px 16px;font-weight:750;font-size:13px;cursor:pointer;transition:.18s}.btn-primary{background:var(--red);color:#fff}.btn-primary:hover{background:#801326;transform:translateY(-1px)}.btn-secondary{background:#edf1f7;color:var(--navy)}.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}.fileline{display:none;margin-top:14px;padding:12px;border-radius:10px;background:#f0f4f9;align-items:center;justify-content:space-between;font-size:12px}.fileline.show{display:flex}.fileline b{color:var(--navy);overflow-wrap:anywhere}.settings{display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin-top:18px}.field{flex:1;min-width:150px}.field label{display:block;font-size:11px;font-weight:800;color:#64728a;margin-bottom:6px;text-transform:uppercase;letter-spacing:.7px}.field select{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px;background:white;color:var(--ink);font:inherit;font-size:13px}.runrow{margin-top:18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}.status{font-size:12px;color:var(--muted)}.progress{height:5px;background:#edf0f5;border-radius:9px;margin-top:15px;overflow:hidden;display:none}.progress.show{display:block}.progress span{display:block;width:0;height:100%;background:var(--gold);transition:width .25s}
+.result{margin-top:22px;display:none}.result.show{display:block}.resulthead{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px}.resulthead h3{font-size:16px;color:var(--navy);margin:0}.actions{display:flex;gap:7px;flex-wrap:wrap}.summarybox{border:1px solid var(--line);background:#fcfdff;border-radius:12px;padding:17px;white-space:pre-wrap;font-size:14px;line-height:1.8}.notice{font-size:11px;color:#78652b;background:#fff8df;border:1px solid #f1e5b8;padding:10px 12px;border-radius:9px;margin-top:12px}
+.side{display:flex;flex-direction:column;gap:18px}.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#f7f9fc;border:1px solid var(--line);border-radius:12px;padding:14px}.stat b{display:block;color:var(--navy);font-size:22px}.stat span{font-size:11px;color:var(--muted)}.step{display:flex;gap:12px;margin:14px 0}.num{flex:0 0 27px;height:27px;border-radius:9px;background:#f8e9ec;color:var(--red);display:grid;place-items:center;font-weight:800;font-size:12px}.step b{font-size:13px;color:var(--navy);display:block}.step small{font-size:11px;color:var(--muted)}
+.history-item{padding:12px 0;border-bottom:1px solid var(--line)}.history-item:last-child{border:0}.history-item b{font-size:12px;display:block;color:var(--navy);overflow-wrap:anywhere}.history-item small{font-size:10px;color:var(--muted)}.history-item button{margin-top:6px;border:0;background:none;color:var(--red);font-weight:700;font-size:11px;cursor:pointer;padding:0}
+.content-section{padding:35px 0 60px}.section-title{font-size:25px;color:var(--navy);margin:0 0 8px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px}.info-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}.info-card .mini{font-size:10px;letter-spacing:1px;color:var(--red);font-weight:800}.info-card h3{font-size:15px;color:var(--navy);margin:7px 0}.info-card p{font-size:12px;color:var(--muted);margin:0}
+footer{background:var(--navy);color:#d8e1ef;padding:28px 0;font-size:12px}footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}footer strong{color:white}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#17243a;color:#fff;padding:10px 16px;border-radius:9px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:30}.toast.show{opacity:1}
+@media(max-width:820px){.layout{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}nav{gap:13px}.hero{padding-top:42px}}
+@media(max-width:540px){nav a:nth-child(2),nav a:nth-child(3){display:none}.wrap{padding:0 16px}.panel{padding:17px}.cards{grid-template-columns:1fr}.hero h1{letter-spacing:-1.2px}.settings{display:block}.field{margin-bottom:12px}}
+</style>
+</head>
+<body>
+<header class="topbar">
+ <a class="brand" href="#"><span class="brandmark">P</span><span>PaperLens<small>RESEARCH, MADE CLEAR</small></span></a>
+ <nav><a href="#workspace">Summarizer</a><a href="#workflow">How it works</a><a href="#about">About</a></nav>
+</header>
+<section class="hero"><div class="wrap">
+ <div class="eyebrow">AI · NLP · Academic research</div>
+ <h1>Understand more.<br><span>Read smarter.</span></h1>
+ <p>A simple workspace for turning lengthy scientific articles into concise, readable notes. Upload a text-based PDF, extract its content and generate an extractive summary.</p>
+ <div class="hero-row"><span class="pill">PDF text extraction</span><span class="pill">TextRank-inspired ranking</span><span class="pill">TXT export</span><span class="pill">Local history</span></div>
+</div></section>
+<main class="wrap">
+ <div class="layout" id="workspace">
+  <section class="panel">
+   <h2>Summarize an article</h2><p class="sub">Choose a scientific research paper in PDF format to get started.</p>
+   <div class="drop" id="drop">
+    <div class="upload-icon">↑</div><strong>Drop your PDF here</strong><p>or select a file from your device · text-based PDFs work best</p>
+    <input id="pdfInput" type="file" accept="application/pdf,.pdf" hidden>
+    <button class="btn btn-secondary" id="choose">Choose PDF file</button>
+   </div>
+   <div class="fileline" id="fileline"><b id="filename"></b><span id="filesize"></span></div>
+   <div class="settings">
+    <div class="field"><label for="length">Summary length</label><select id="length"><option value="3">Short · 3 sentences</option><option value="5" selected>Balanced · 5 sentences</option><option value="8">Detailed · 8 sentences</option><option value="12">Extended · 12 sentences</option></select></div>
+    <div class="field"><label for="method">Method</label><select id="method"><option value="textrank">Extractive · TextRank-inspired</option></select></div>
+   </div>
+   <div class="runrow"><button class="btn btn-primary" id="run" disabled>Extract & summarize →</button><span class="status" id="status">No document selected</span></div>
+   <div class="progress" id="progress"><span id="bar"></span></div>
+   <div class="result" id="result">
+    <div class="resulthead"><h3>Generated summary</h3><div class="actions"><button class="btn btn-secondary" id="copy">Copy</button><button class="btn btn-secondary" id="txt">Download TXT</button><button class="btn btn-secondary" id="pdf">Print / Save PDF</button></div></div>
+    <div class="summarybox" id="summary"></div>
+    <div class="notice">Automatically generated extractive summary. Verify important claims, numerical results and limitations in the original article. This prototype does not run a BART/T5 model.</div>
+   </div>
+  </section>
+  <aside class="side">
+   <section class="panel"><h2>Workspace overview</h2><p class="sub">Your current browser session</p>
+    <div class="statgrid"><div class="stat"><b id="count">0</b><span>Summaries saved</span></div><div class="stat"><b>PDF</b><span>Input format</span></div><div class="stat"><b>TXT</b><span>Text export</span></div><div class="stat"><b>Local</b><span>Browser storage</span></div></div>
+   </section>
+   <section class="panel" id="workflow"><h2>How it works</h2><p class="sub">A simplified version of the proposed project pipeline.</p>
+    <div class="step"><span class="num">01</span><div><b>Upload PDF</b><small>Select a scientific article from your device.</small></div></div>
+    <div class="step"><span class="num">02</span><div><b>Extract text</b><small>Read the document page by page.</small></div></div>
+    <div class="step"><span class="num">03</span><div><b>Preprocess</b><small>Clean whitespace and split into sentences.</small></div></div>
+    <div class="step"><span class="num">04</span><div><b>Rank sentences</b><small>Score sentence similarity and select key ideas.</small></div></div>
+    <div class="step"><span class="num">05</span><div><b>Review & export</b><small>Copy or download the summary for review.</small></div></div>
+   </section>
+   <section class="panel"><div class="resulthead"><div><h2>Recent history</h2><p class="sub" style="margin-bottom:0">Saved in this browser only</p></div><button class="btn btn-secondary" id="clear" style="padding:8px 10px">Clear</button></div><div id="history"><p class="status">No summaries yet.</p></div></section>
+  </aside>
+ </div>
+ <section class="content-section" id="about">
+  <div class="eyebrow">Project overview</div><h2 class="section-title">Automatic Scientific Article Summarization</h2>
+  <p class="sub" style="max-width:760px">A proposed NLP-based web application that helps students and researchers review scientific papers efficiently while keeping the original article available for verification.</p>
+  <div class="cards">
+   <article class="info-card"><span class="mini">01 · INPUT</span><h3>Scientific PDFs</h3><p>Accepts research articles in PDF format and extracts readable text for processing.</p></article>
+   <article class="info-card"><span class="mini">02 · NLP</span><h3>Extractive & abstractive methods</h3><p>TextRank is an explainable extractive baseline. BART or T5 are proposed options for abstractive generation.</p></article>
+   <article class="info-card"><span class="mini">03 · OUTPUT</span><h3>Useful research notes</h3><p>Displays a concise summary with export options and a lightweight local history.</p></article>
+  </div>
+ </section>
+</main>
+<footer><div class="wrap"><span><strong>PaperLens</strong> · Automatic Scientific Article Summarization</span><span>Academic project prototype · ITM University, Gwalior</span></div></footer>
+<div class="toast" id="toast"></div>
+<script>
+if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';}
+const $=id=>document.getElementById(id);let selectedFile=null,currentSummary='',currentTitle='';
+const stop=new Set(('a an the and or but if then than so because as at by for from in into of on onto to with without is are was were be been being it its this that these those we our they their you your i he she them his her not no do does did can could may might will would should have has had also such more most very many much each other which who what when where how all any some only same both between through during after before over under up down out about paper article study research results result method methods using used use based show shows shown found findings conclusion introduction abstract however therefore thus overall significant significantly demonstrate demonstrated indicate indicates proposed present previous related one two three first second new data model models system figure table et al al'.split(/\s+/));
+function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2200)}
+function setStatus(msg){$('status').textContent=msg}
+$('choose').onclick=()=>$('pdfInput').click();
+$('pdfInput').addEventListener('change',e=>selectFile(e.target.files[0]));
+function selectFile(f){if(!f)return;if(f.type!=='application/pdf'&&!f.name.toLowerCase().endsWith('.pdf')){toast('Please choose a PDF file.');return}selectedFile=f;$('filename').textContent=f.name;$('filesize').textContent=(f.size/1024/1024).toFixed(2)+' MB';$('fileline').classList.add('show');$('run').disabled=false;$('result').classList.remove('show');setStatus('Ready to process');}
+const drop=$('drop');['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('drag')}));['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('drag')}));drop.addEventListener('drop',e=>selectFile(e.dataTransfer.files[0]));
+function cleanText(t){return t.replace(/-\s*\n\s*/g,'').replace(/[ \t]+/g,' ').replace(/\s*\n\s*/g,' ').replace(/\s+/g,' ').trim()}
+function sentencesOf(text){return (text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[]).map(s=>s.trim()).filter(s=>s.split(/\s+/).length>=7)}
+function vector(s){let v=new Map();for(let w of s.toLowerCase().match(/[a-z][a-z'-]{2,}/g)||[]){if(!stop.has(w))v.set(w,(v.get(w)||0)+1)}return v}
+function cosine(a,b){let dot=0,na=0,nb=0;for(let x of a.values())na+=x*x;for(let x of b.values())nb+=x*x;for(let [k,v] of a)dot+=v*(b.get(k)||0);return na&&nb?dot/Math.sqrt(na*nb):0}
+function rankSentences(sentences){
+ const vecs=sentences.map(vector),n=sentences.length;if(n<2)return sentences.map((s,i)=>({s,i,score:1}));
+ let scores=Array(n).fill(1),edges=Array.from({length:n},()=>[]);
+ for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(i!==j){let sim=cosine(vecs[i],vecs[j]);if(sim>.04)edges[i].push([j,sim])}
+ for(let k=0;k<18;k++){let next=Array(n).fill(.15);for(let i=0;i<n;i++){let total=edges[i].reduce((a,e)=>a+e[1],0);if(total)for(let [j,w] of edges[i])next[j]+=.85*scores[i]*w/total} scores=next}
+ return sentences.map((s,i)=>({s,i,score:scores[i]}));
+}
+async function extractPDF(file){
+ if(!window.pdfjsLib)throw Error('PDF reader library could not load. Check your internet connection and reload.');
+ const buf=await file.arrayBuffer(),pdf=await pdfjsLib.getDocument({data:buf}).promise;let pages=[];
+ for(let i=1;i<=pdf.numPages;i++){setStatus(`Extracting page ${i} of ${pdf.numPages}…`);let p=await pdf.getPage(i),c=await p.getTextContent();pages.push(c.items.map(x=>x.str).join(' '));$('bar').style.width=(i/pdf.numPages*55)+'%'}
+ return {text:cleanText(pages.join('\n')),pages:pdf.numPages};
+}
+$('run').onclick=async()=>{
+ if(!selectedFile)return;$('run').disabled=true;$('progress').classList.add('show');$('bar').style.width='3%';$('result').classList.remove('show');
+ try{
+  setStatus('Opening PDF…');let doc=await extractPDF(selectedFile);if(doc.text.length<350)throw Error('Very little readable text was found. This may be a scanned PDF; OCR support is not included in this prototype.');
+  setStatus('Preparing sentences…');$('bar').style.width='65%';let s=sentencesOf(doc.text);if(s.length<2)throw Error('Not enough complete sentences were extracted to create a useful summary.');
+  let ranked=rankSentences(s),take=Math.min(Number($('length').value),s.length);
+  let chosen=ranked.sort((a,b)=>b.score-a.score).slice(0,take).sort((a,b)=>a.i-b.i);
+  currentSummary=chosen.map(x=>x.s).join('\n\n');currentTitle=selectedFile.name;
+  $('summary').textContent=currentSummary;$('result').classList.add('show');$('bar').style.width='100%';setStatus(`Done · ${doc.pages} pages · ${s.length} sentences reviewed`);
+  saveHistory(currentTitle,currentSummary);toast('Summary generated');
+ }catch(err){setStatus('Could not complete');toast(err.message)}
+ finally{$('run').disabled=false;setTimeout(()=>$('progress').classList.remove('show'),700)}
+};
+function getHistory(){try{return JSON.parse(localStorage.getItem('paperlens-history')||'[]')}catch{return []}}
+function saveHistory(name,summary){let h=getHistory();h.unshift({name,summary,date:new Date().toLocaleString()});localStorage.setItem('paperlens-history',JSON.stringify(h.slice(0,12)));renderHistory()}
+function renderHistory(){let h=getHistory();$('count').textContent=h.length;$('history').innerHTML='';if(!h.length){$('history').innerHTML='<p class="status">No summaries yet.</p>';return}h.forEach((x,i)=>{let d=document.createElement('div');d.className='history-item';let b=document.createElement('b');b.textContent=x.name;let sm=document.createElement('small');sm.textContent=x.date;let bt=document.createElement('button');bt.textContent='View summary';bt.onclick=()=>{currentTitle=x.name;currentSummary=x.summary;$('summary').textContent=x.summary;$('result').classList.add('show');$('workspace').scrollIntoView({behavior:'smooth'})};d.append(b,sm,document.createElement('br'),bt);$('history').append(d)})}
+$('clear').onclick=()=>{if(confirm('Clear saved summaries from this browser?')){localStorage.removeItem('paperlens-history');renderHistory();toast('History cleared')}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(currentSummary);toast('Summary copied')}catch{toast('Copy is unavailable in this browser')}};
+$('txt').onclick=()=>{let blob=new Blob([currentTitle+'\n\n'+currentSummary],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='paperlens-summary.txt';a.click();URL.revokeObjectURL(a.href)};
+$('pdf').onclick=()=>{let w=window.open('','_blank');if(!w){toast('Allow pop-ups to print as PDF');return}w.document.write('<html><head><title>PaperLens Summary</title><style>body{font:15px/1.7 Arial;padding:48px;color:#17243a}h1{color:#102b55}pre{white-space:pre-wrap;font:15px/1.7 Arial}</style></head><body><h1>PaperLens Summary</h1><p>'+escapeHtml(currentTitle)+'</p><pre>'+escapeHtml(currentSummary)+'</pre><p><small>Automatically generated. Verify against the original article.</small></p><script>window.onload=()=>window.print()<\/script></body></html>');w.document.close()};
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+renderHistory();
+</script>
+</body></html>
